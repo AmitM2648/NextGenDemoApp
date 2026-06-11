@@ -1,0 +1,240 @@
+{
+  "name": "advance_application_workflow",
+  "description": "Advance application workflow with employee validation, two recommendation branches, approver decision, retries, wait tasks, and compensation",
+  "version": 1,
+  "schemaVersion": 2,
+  "ownerEmail": "demo@nextgen.local",
+  "failureWorkflow": "advance_application_compensation",
+  "inputParameters": [
+    "applicationId",
+    "employeeId",
+    "amount",
+    "reason"
+  ],
+  "tasks": [
+    {
+      "name": "fetch_employee_task",
+      "taskReferenceName": "fetch_employee",
+      "type": "SIMPLE",
+      "inputParameters": {
+        "employeeId": "${workflow.input.employeeId}",
+        "applicationId": "${workflow.input.applicationId}"
+      }
+    },
+    {
+      "name": "assign_next_user_task",
+      "taskReferenceName": "assign_level_1",
+      "type": "SIMPLE",
+      "inputParameters": {
+        "applicationId": "${workflow.input.applicationId}",
+        "level": "LEVEL_1",
+        "employee": "${fetch_employee.output.employee}"
+      }
+    },
+    {
+      "name": "wait_level_1_recommendation",
+      "taskReferenceName": "wait_level_1_recommendation",
+      "type": "WAIT",
+      "inputParameters": {
+        "applicationId": "${workflow.input.applicationId}",
+        "assignedTo": "${assign_level_1.output.assignment.assignedToEmployeeId}",
+        "expectedAction": "RECOMMEND_OR_REJECT"
+      }
+    },
+    {
+      "name": "level_1_decision",
+      "taskReferenceName": "level_1_decision",
+      "type": "SWITCH",
+      "evaluatorType": "value-param",
+      "expression": "decisionCaseValue",
+      "inputParameters": {
+        "decisionCaseValue": "${wait_level_1_recommendation.output.action}"
+      },
+      "decisionCases": {
+        "RECOMMEND": [
+          {
+            "name": "record_recommendation_task",
+            "taskReferenceName": "record_level_1_recommendation",
+            "type": "SIMPLE",
+            "inputParameters": {
+              "applicationId": "${workflow.input.applicationId}",
+              "actionByEmployeeId": "${wait_level_1_recommendation.output.actionByEmployeeId}",
+              "action": "${wait_level_1_recommendation.output.action}",
+              "remarks": "${wait_level_1_recommendation.output.remarks}"
+            }
+          },
+          {
+            "name": "assign_next_user_task",
+            "taskReferenceName": "assign_level_2",
+            "type": "SIMPLE",
+            "inputParameters": {
+              "applicationId": "${workflow.input.applicationId}",
+              "level": "LEVEL_2"
+            }
+          },
+          {
+            "name": "wait_level_2_recommendation",
+            "taskReferenceName": "wait_level_2_recommendation",
+            "type": "WAIT",
+            "inputParameters": {
+              "applicationId": "${workflow.input.applicationId}",
+              "assignedTo": "${assign_level_2.output.assignment.assignedToEmployeeId}",
+              "expectedAction": "RECOMMEND_OR_REJECT"
+            }
+          },
+          {
+            "name": "level_2_decision",
+            "taskReferenceName": "level_2_decision",
+            "type": "SWITCH",
+            "evaluatorType": "value-param",
+            "expression": "decisionCaseValue",
+            "inputParameters": {
+              "decisionCaseValue": "${wait_level_2_recommendation.output.action}"
+            },
+            "decisionCases": {
+              "RECOMMEND": [
+                {
+                  "name": "record_recommendation_task",
+                  "taskReferenceName": "record_level_2_recommendation",
+                  "type": "SIMPLE",
+                  "inputParameters": {
+                    "applicationId": "${workflow.input.applicationId}",
+                    "actionByEmployeeId": "${wait_level_2_recommendation.output.actionByEmployeeId}",
+                    "action": "${wait_level_2_recommendation.output.action}",
+                    "remarks": "${wait_level_2_recommendation.output.remarks}"
+                  }
+                },
+                {
+                  "name": "assign_next_user_task",
+                  "taskReferenceName": "assign_approver",
+                  "type": "SIMPLE",
+                  "inputParameters": {
+                    "applicationId": "${workflow.input.applicationId}",
+                    "level": "APPROVER"
+                  }
+                },
+                {
+                  "name": "wait_approval",
+                  "taskReferenceName": "wait_approval",
+                  "type": "WAIT",
+                  "inputParameters": {
+                    "applicationId": "${workflow.input.applicationId}",
+                    "assignedTo": "${assign_approver.output.assignment.assignedToEmployeeId}",
+                    "expectedAction": "APPROVE_OR_REJECT"
+                  }
+                },
+                {
+                  "name": "approval_decision",
+                  "taskReferenceName": "approval_decision",
+                  "type": "SWITCH",
+                  "evaluatorType": "value-param",
+                  "expression": "decisionCaseValue",
+                  "inputParameters": {
+                    "decisionCaseValue": "${wait_approval.output.action}"
+                  },
+                  "decisionCases": {
+                    "APPROVE": [
+                      {
+                        "name": "record_approval_task",
+                        "taskReferenceName": "record_approval",
+                        "type": "SIMPLE",
+                        "inputParameters": {
+                          "applicationId": "${workflow.input.applicationId}",
+                          "actionByEmployeeId": "${wait_approval.output.actionByEmployeeId}",
+                          "action": "${wait_approval.output.action}",
+                          "remarks": "${wait_approval.output.remarks}"
+                        }
+                      }
+                    ],
+                    "REJECT": [
+                      {
+                        "name": "record_approval_task",
+                        "taskReferenceName": "record_approval_rejection",
+                        "type": "SIMPLE",
+                        "inputParameters": {
+                          "applicationId": "${workflow.input.applicationId}",
+                          "actionByEmployeeId": "${wait_approval.output.actionByEmployeeId}",
+                          "action": "${wait_approval.output.action}",
+                          "remarks": "${wait_approval.output.remarks}"
+                        }
+                      }
+                    ]
+                  },
+                  "defaultCase": [
+                    {
+                      "name": "record_approval_task",
+                      "taskReferenceName": "record_approval_default_rejection",
+                      "type": "SIMPLE",
+                      "inputParameters": {
+                        "applicationId": "${workflow.input.applicationId}",
+                        "actionByEmployeeId": "${wait_approval.output.actionByEmployeeId}",
+                        "action": "REJECT",
+                        "remarks": "Unsupported approver action"
+                      }
+                    }
+                  ]
+                }
+              ],
+              "REJECT": [
+                {
+                  "name": "record_recommendation_task",
+                  "taskReferenceName": "record_level_2_rejection",
+                  "type": "SIMPLE",
+                  "inputParameters": {
+                    "applicationId": "${workflow.input.applicationId}",
+                    "actionByEmployeeId": "${wait_level_2_recommendation.output.actionByEmployeeId}",
+                    "action": "${wait_level_2_recommendation.output.action}",
+                    "remarks": "${wait_level_2_recommendation.output.remarks}"
+                  }
+                }
+              ]
+            },
+            "defaultCase": [
+              {
+                "name": "record_recommendation_task",
+                "taskReferenceName": "record_level_2_default_rejection",
+                "type": "SIMPLE",
+                "inputParameters": {
+                  "applicationId": "${workflow.input.applicationId}",
+                  "actionByEmployeeId": "${wait_level_2_recommendation.output.actionByEmployeeId}",
+                  "action": "REJECT",
+                  "remarks": "Unsupported level 2 recommendation action"
+                }
+              }
+            ]
+          }
+        ],
+        "REJECT": [
+          {
+            "name": "record_recommendation_task",
+            "taskReferenceName": "record_level_1_rejection",
+            "type": "SIMPLE",
+            "inputParameters": {
+              "applicationId": "${workflow.input.applicationId}",
+              "actionByEmployeeId": "${wait_level_1_recommendation.output.actionByEmployeeId}",
+              "action": "${wait_level_1_recommendation.output.action}",
+              "remarks": "${wait_level_1_recommendation.output.remarks}"
+            }
+          }
+        ]
+      },
+      "defaultCase": [
+        {
+          "name": "record_recommendation_task",
+          "taskReferenceName": "record_level_1_default_rejection",
+          "type": "SIMPLE",
+          "inputParameters": {
+            "applicationId": "${workflow.input.applicationId}",
+            "actionByEmployeeId": "${wait_level_1_recommendation.output.actionByEmployeeId}",
+            "action": "REJECT",
+            "remarks": "Unsupported level 1 recommendation action"
+          }
+        }
+      ]
+    }
+  ],
+  "outputParameters": {
+    "applicationId": "${workflow.input.applicationId}",
+    "employeeId": "${workflow.input.employeeId}"
+  }
+}

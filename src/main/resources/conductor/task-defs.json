@@ -1,0 +1,57 @@
+[
+  {
+    "name": "fetch_employee_task",
+    "description": "Fetch and validate employee details from employee-service",
+    "retryCount": 3,
+    "retryLogic": "FIXED",
+    "retryDelaySeconds": 5,
+    "timeoutSeconds": 30,
+    "responseTimeoutSeconds": 20,
+    "timeoutPolicy": "TIME_OUT_WF",
+    "ownerEmail": "demo@nextgen.local"
+  },
+  {
+    "name": "assign_next_user_task",
+    "description": "Call workallocation-service and assign the application in reimbursement-service",
+    "retryCount": 2,
+    "retryLogic": "EXPONENTIAL_BACKOFF",
+    "retryDelaySeconds": 3,
+    "timeoutSeconds": 30,
+    "responseTimeoutSeconds": 20,
+    "timeoutPolicy": "TIME_OUT_WF",
+    "ownerEmail": "demo@nextgen.local"
+  },
+  {
+    "name": "record_recommendation_task",
+    "description": "Persist human recommendation result in reimbursement-service",
+    "retryCount": 2,
+    "retryLogic": "FIXED",
+    "retryDelaySeconds": 3,
+    "timeoutSeconds": 30,
+    "responseTimeoutSeconds": 20,
+    "timeoutPolicy": "TIME_OUT_WF",
+    "ownerEmail": "demo@nextgen.local"
+  },
+  {
+    "name": "record_approval_task",
+    "description": "Persist approver decision in reimbursement-service",
+    "retryCount": 2,
+    "retryLogic": "FIXED",
+    "retryDelaySeconds": 3,
+    "timeoutSeconds": 30,
+    "responseTimeoutSeconds": 20,
+    "timeoutPolicy": "TIME_OUT_WF",
+    "ownerEmail": "demo@nextgen.local"
+  },
+  {
+    "name": "compensate_advance_application_task",
+    "description": "Mark application compensated when the main workflow fails",
+    "retryCount": 3,
+    "retryLogic": "FIXED",
+    "retryDelaySeconds": 5,
+    "timeoutSeconds": 30,
+    "responseTimeoutSeconds": 20,
+    "timeoutPolicy": "RETRY",
+    "ownerEmail": "demo@nextgen.local"
+  }
+]

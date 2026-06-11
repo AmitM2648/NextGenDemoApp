@@ -1,0 +1,28 @@
+{
+  "name": "advance_application_compensation",
+  "description": "Compensation workflow for failed advance application orchestration",
+  "version": 1,
+  "schemaVersion": 2,
+  "ownerEmail": "demo@nextgen.local",
+  "inputParameters": [
+    "applicationId",
+    "employeeId"
+  ],
+  "tasks": [
+    {
+      "name": "compensate_advance_application_task",
+      "taskReferenceName": "compensate_application",
+      "type": "SIMPLE",
+      "inputParameters": {
+        "applicationId": "${workflow.input.applicationId}",
+        "employeeId": "${workflow.input.employeeId}",
+        "failedWorkflowId": "${workflow.input.workflowId}",
+        "failureReason": "${workflow.input.reason}"
+      }
+    }
+  ],
+  "outputParameters": {
+    "applicationId": "${workflow.input.applicationId}",
+    "compensationResult": "${compensate_application.output.application}"
+  }
+}

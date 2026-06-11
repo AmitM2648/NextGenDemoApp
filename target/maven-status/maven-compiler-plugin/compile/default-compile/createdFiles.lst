@@ -1,0 +1,5 @@
+com\nextgen\demo\gateway\ApiGatewayApplication.class
+com\nextgen\demo\gateway\controller\AdvanceWorkflowController.class
+com\nextgen\demo\gateway\model\HumanActionRequest.class
+com\nextgen\demo\gateway\config\RestClientConfig.class
+com\nextgen\demo\gateway\model\AdvanceApplicationRequest.class
